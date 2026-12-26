@@ -10,7 +10,9 @@ const sarvam = new Sarvam({
   ...(env.SARVAM_BASE_URL ? { baseUrl: env.SARVAM_BASE_URL } : {}),
 });
 const port = Number(env.PORT) || 8787;
-serve({ fetch: createApp(sarvam).fetch, port }, () => {
-  console.log(`BakiZero server on http://localhost:${port}`);
+// Only this computer can connect unless HOST says otherwise, so nobody else on the Wi-Fi can spend your credits.
+const hostname = env.HOST || '127.0.0.1';
+serve({ fetch: createApp(sarvam).fetch, port, hostname }, () => {
+  console.log(`BakiZero server on http://${hostname}:${port}`);
   if (!sarvam.configured) console.warn('SARVAM_API_KEY is not set, so voice will not work.');
 });

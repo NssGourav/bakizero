@@ -68,7 +68,7 @@ fun DraftSheet(draft: Draft, ledger: Ledger, onChange: (Draft) -> Unit, onSave: 
 }
 
 @Composable
-private fun BillFields(draft: BillDraft, ledger: Ledger, onChange: (Draft) -> Unit) {
+internal fun BillFields(draft: BillDraft, ledger: Ledger, onChange: (Draft) -> Unit) {
     AmountField(draft.amount) { onChange(draft.copy(amount = it)) }
     OutlinedTextField(
         value = draft.title, onValueChange = { onChange(draft.copy(title = it.take(40))) }, label = { Text("What for") }, singleLine = true,
@@ -137,10 +137,10 @@ private fun People(label: String, ledger: Ledger, chosen: Set<String>, missing: 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Choices(label: String, highlight: Boolean = false, chips: @Composable () -> Unit) = Column {
+internal fun Choices(label: String, highlight: Boolean = false, chips: @Composable () -> Unit) = Column {
     Text(label, style = MaterialTheme.typography.bodyMedium, color = if (highlight) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
 }
 
 @Composable
-private fun Note(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun Note(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

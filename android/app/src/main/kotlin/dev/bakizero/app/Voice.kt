@@ -10,8 +10,10 @@ import androidx.annotation.RequiresPermission
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 /** Records 16 kHz mono WAV, the format Saaras works best with. It only runs between start and stop. */
@@ -64,7 +66,13 @@ class Recorder {
 class Speaker {
     private var player: MediaPlayer? = null
 
-    fun play(mp3: ByteArray) {
+    /** Plays to the end, so that a question is never recorded as its own answer. */
+    suspend fun playToEnd(mp3: ByteArray) = suspendCancellableCoroutine { waiting ->
+        play(mp3) { if (waiting.isActive) waiting.resume(Unit) }
+        waiting.invokeOnCancellation { stop() }
+    }
+
+    fun play(mp3: ByteArray, onEnd: () -> Unit = {}) {
         stop()
         player = MediaPlayer().apply {
             setDataSource(object : MediaDataSource() {
@@ -78,6 +86,8 @@ class Speaker {
                 }
             })
             setOnPreparedListener { it.start() }
+            setOnCompletionListener { onEnd() }
+            setOnErrorListener { _, _, _ -> onEnd(); true }
             prepareAsync()
         }
     }

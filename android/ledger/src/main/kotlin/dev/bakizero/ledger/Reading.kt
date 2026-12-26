@@ -23,8 +23,8 @@ sealed interface Action {
     data class AskWhoOwes(val person: String?, val problems: List<Problem> = emptyList()) : Action
     @Serializable @SerialName("ask_spending")
     data class AskSpending(val category: String?, val period: String) : Action
-    @Serializable @SerialName("yes") data object Yes : Action
-    @Serializable @SerialName("no") data object No : Action
+    @Serializable @SerialName("yes") data class Yes(val person: String? = null, val bill: String? = null, val problems: List<Problem> = emptyList()) : Action
+    @Serializable @SerialName("no") data class No(val person: String? = null, val bill: String? = null, val problems: List<Problem> = emptyList()) : Action
     @Serializable @SerialName("unclear") data object Unclear : Action
 }
 

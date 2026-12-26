@@ -63,7 +63,7 @@ class DraftsTest {
 
     @Test fun `every kind of action can be read`() {
         assertEquals(Action.Unclear, read("""{"type":"unclear","problems":[]}"""))
-        assertEquals(Action.Yes, read("""{"type":"yes","problems":[]}"""))
+        assertEquals(Action.Yes("Rahul", "Wi-Fi"), read("""{"type":"yes","person":"Rahul","bill":"Wi-Fi","problems":[]}"""))
         assertIs<Action.AskWhoOwes>(read("""{"type":"ask_who_owes","person":null,"problems":[]}"""))
         assertIs<Action.AskSpending>(read("""{"type":"ask_spending","category":null,"period":"this_month","problems":[]}"""))
     }

@@ -17,7 +17,7 @@ class Phrases(private val hindi: Boolean) {
             val done = if (hindi) "${rupees(entry.amount)} लिख दिए।" else "Saved ${rupees(entry.amount)}."
             "$done ${standing(other, after)}"
         }
-        is MemberAdded, is Undo -> if (hindi) "हो गया।" else "Done."
+        is MemberAdded, is PayerKnown, is Undo -> if (hindi) "हो गया।" else "Done."
     }
 
     fun whoOwes(ledger: Ledger, person: String?): String {
@@ -44,6 +44,32 @@ class Phrases(private val hindi: Boolean) {
             val whenText = when (period) { "last_month" -> "last month"; "all_time" -> "so far"; else -> "this month" }
             "You really spent $amount$on $whenText."
         }
+    }
+
+    /** The question asked aloud when a found payment is opened. */
+    fun ask(payment: Payment, draft: Draft, ledger: Ledger): String {
+        val amount = rupees(payment.amount)
+        if (draft is RepaymentDraft && draft.to == YOU) {
+            val person = draft.from ?: return payment.who.let { who ->
+                if (hindi) "$amount आए हैं${who?.let { ", $it से" } ?: ""}। यह किसने भेजे?" else if (who != null) "You got $amount from $who. Who is that?" else "You got $amount. Who sent it?"
+            }
+            val name = ledger.name(person)
+            val opening = if (hindi) "$name ने $amount भेजे।" else "$name sent you $amount."
+            return opening + " " + when (val match = draft.match(ledger)) {
+                is Match.Clear -> match.towards.keys.mapNotNull { id -> ledger.bills.firstOrNull { it.id == id }?.title }.distinct().let { titles ->
+                    if (hindi) "${titles.joinToString(" और ")} के लिए?" else "Is it for ${titles.joinToString(" and ")}?"
+                }
+                is Match.Ask -> match.options.map { it.bill.title }.distinct().let { titles ->
+                    if (hindi) "यह किसके लिए है: ${titles.joinToString(" या ")}?" else "Which is it for: ${titles.joinToString(" or ")}?"
+                }
+                else -> if (hindi) "उनका कुछ बाकी नहीं था। फिर भी लिख दूँ?" else "They didn't owe you anything. Write it down anyway?"
+            }
+        }
+        if (draft is RepaymentDraft) return ledger.name(draft.to ?: "").let { name ->
+            if (hindi) "आपने $name को $amount दिए। हिसाब में लिख दूँ?" else "You paid $name $amount. Is that to settle up?"
+        }
+        return if (hindi) "आपने $amount दिए${payment.who?.let { ", $it को" } ?: ""}। यह सिर्फ आपका खर्च है या सबका?"
+        else "You paid $amount${payment.who?.let { " to $it" } ?: ""}. Was it just for you, or shared?"
     }
 
     private fun standing(person: String, ledger: Ledger): String {

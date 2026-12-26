@@ -72,13 +72,16 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Where the red margin rule sits, measured from the right edge of the page. */
-private val AmountColumn = 128.dp
+internal val AmountColumn = 128.dp
 
 @Composable
-fun HomeScreen(ledger: Ledger, model: BakiViewModel) {
+fun HomeScreen(records: Records, model: BakiViewModel) {
+    val ledger = records.ledger
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         LazyColumn(Modifier.weight(1f)) {
             item { Totals(ledger) }
+            inbox(records, model)
+            item { Text("Your flat", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 24.dp, top = 20.dp, bottom = 4.dp)) }
             items(ledger.members, key = { it.id }) { PersonRow(it.name, ledger.balance(it.id)) }
             item { AddByHand(ledger, model) }
             val written = (ledger.bills + ledger.repayments).sortedByDescending { it.at }
@@ -89,7 +92,12 @@ fun HomeScreen(ledger: Ledger, model: BakiViewModel) {
         }
         VoiceBar(model)
     }
-    model.draft?.let { DraftSheet(it, ledger, onChange = { next -> model.draft = next }, onSave = model::confirm, onClose = model::cancel) }
+    val payment = model.checking
+    model.draft?.let {
+        if (payment != null) PaymentSheet(payment, it, records, model)
+        else DraftSheet(it, ledger, onChange = { next -> model.draft = next }, onSave = model::confirm, onClose = model::cancel)
+    }
+    if (model.shared != null) SendFile(model)
 }
 
 @Composable
@@ -124,7 +132,7 @@ private fun Totals(ledger: Ledger) {
 
 /** One line of the account book: names on the left of the red rule, money on the right. */
 @Composable
-private fun LedgerLine(content: @Composable () -> Unit) {
+internal fun LedgerLine(content: @Composable () -> Unit) {
     val rule = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
     val line = MaterialTheme.colorScheme.outlineVariant
     Box(
@@ -185,13 +193,26 @@ private fun EntryRow(entry: Entry, ledger: Ledger, onUndo: () -> Unit) {
     }
 }
 
+/** Busy with something that a tap should stop. */
+internal val Stage.busy: Boolean get() = this == Stage.Thinking || this == Stage.ReadingFile || this is Stage.Asking
+
+/** Asks for the microphone the first time, then reports whether it can be used. */
+@Composable
+internal fun rememberMic(onAnswer: (Boolean) -> Unit): () -> Unit {
+    val context = LocalContext.current
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), onAnswer)
+    return {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) onAnswer(true)
+        else permission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+}
+
 @Composable
 private fun VoiceBar(model: BakiViewModel) {
-    val context = LocalContext.current
     var typing by rememberSaveable { mutableStateOf(false) }
     var sentence by rememberSaveable { mutableStateOf("") }
     var refused by rememberSaveable { mutableStateOf(false) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    val listen = rememberMic { granted ->
         refused = !granted
         @Suppress("MissingPermission") if (granted) model.listen() else typing = true
     }
@@ -210,7 +231,9 @@ private fun VoiceBar(model: BakiViewModel) {
                         Text("Listening", style = MaterialTheme.typography.titleMedium)
                         Text("Tap again when you're done", style = MaterialTheme.typography.bodyMedium, color = muted)
                     }
+                    is Stage.Asking -> Text(stage.question, style = MaterialTheme.typography.titleMedium)
                     Stage.Thinking -> Text("Working it out…", style = MaterialTheme.typography.titleMedium)
+                    Stage.ReadingFile -> Text("Reading the payments…", style = MaterialTheme.typography.titleMedium)
                     is Stage.Reply -> {
                         stage.said?.let { Text("“$it”", style = MaterialTheme.typography.bodyMedium, color = muted) }
                         Text(stage.text, style = MaterialTheme.typography.titleMedium)
@@ -221,12 +244,8 @@ private fun VoiceBar(model: BakiViewModel) {
             MicButton(stage) {
                 when {
                     stage == Stage.Listening -> model.stopListening()
-                    stage == Stage.Thinking -> model.cancel()
-                    context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED -> {
-                        refused = false
-                        @Suppress("MissingPermission") model.listen()
-                    }
-                    else -> permission.launch(Manifest.permission.RECORD_AUDIO)
+                    stage.busy -> model.cancel()
+                    else -> listen()
                 }
             }
         }
@@ -244,17 +263,17 @@ private fun VoiceBar(model: BakiViewModel) {
 }
 
 @Composable
-private fun MicButton(stage: Stage, onClick: () -> Unit) {
+internal fun MicButton(stage: Stage, onClick: () -> Unit) {
     val listening = stage == Stage.Listening
     val pulse = if (!listening) 1f else rememberInfiniteTransition(label = "listening")
         .animateFloat(1f, 1.08f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "pulse").value
-    val label = when (stage) { Stage.Listening -> "Stop"; Stage.Thinking -> "Cancel"; else -> "Speak" }
+    val label = when { listening -> "Stop"; stage.busy -> "Cancel"; else -> "Speak" }
     Box(
         Modifier.scale(pulse).size(68.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        if (listening || stage == Stage.Thinking) Box(Modifier.size(22.dp).background(MaterialTheme.colorScheme.onPrimary, MaterialTheme.shapes.extraSmall).semantics { }) 
+        if (listening || stage.busy) Box(Modifier.size(22.dp).background(MaterialTheme.colorScheme.onPrimary, MaterialTheme.shapes.extraSmall).semantics { }) 
         else Icon(painterResource(R.drawable.ic_mic), contentDescription = label, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(32.dp))
     }
 }

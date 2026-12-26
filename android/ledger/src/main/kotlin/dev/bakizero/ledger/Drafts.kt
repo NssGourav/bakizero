@@ -44,13 +44,12 @@ data class RepaymentDraft(
     override fun toEntry(ledger: Ledger, now: Long): Entry? {
         val match = match(ledger) ?: return null
         val paid = parseRupees(amount) ?: return null
-        val towards = when (match) {
-            is Match.Clear -> match.towards
-            Match.NothingOwed -> emptyMap()
-            is Match.Ask -> {
-                if (match.options.none { it.bill.id == chosenBill }) return null
-                ledger.allocate(from!!, to!!, paid, chosenBill)
-            }
+        val chosen = chosenBill?.takeIf { id -> ledger.open(from!!, to!!).any { it.bill.id == id } }
+        val towards = when {
+            chosen != null -> ledger.allocate(from!!, to!!, paid, chosen)
+            match is Match.Clear -> match.towards
+            match is Match.Ask -> return null
+            else -> emptyMap()
         }
         return Repayment(id, now, from!!, to!!, paid, towards)
     }

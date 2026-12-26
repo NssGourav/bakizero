@@ -50,6 +50,11 @@ data class Repayment(
     val towards: Map<String, Paise> = emptyMap(),
 ) : Entry
 
+/** The user confirmed that payments showing [name] come from this [person]. */
+@Serializable
+@SerialName("payer")
+data class PayerKnown(override val id: String, override val at: Long, val name: String, val person: String) : Entry
+
 @Serializable
 @SerialName("undo")
 data class Undo(override val id: String, override val at: Long, val target: String) : Entry

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { HEARD_SCHEMA, Heard, toAction } from '../src/intent.ts';
+import { HEARD_SCHEMA, Heard, heardSchema, plainAnswer, prompt, toAction } from '../src/intent.ts';
 
 const flat = ['Rahul', 'Aman', 'Kiran'];
 const heard = (over: Partial<Heard>): Heard => ({
   type: 'unclear', amount_rupees: 0, title: '', category: 'other', paid_by: '', split: 'not_said',
-  people: [], people_count: 0, from: '', to: '', person: '', period: 'this_month', ...over,
+  people: [], people_count: 0, from: '', to: '', person: '', bill: '', period: 'this_month', ...over,
 });
 
 describe('toAction', () => {
@@ -42,6 +42,30 @@ describe('toAction', () => {
   });
   it('rejects a repayment from someone to themselves', () => {
     expect(toAction(heard({ type: 'add_repayment', amount_rupees: 10, from: 'me', to: 'me' }), flat).problems).toHaveLength(1);
+  });
+  it('only accepts a bill it was asked about', () => {
+    const answer = (bill: string) => toAction(heard({ type: 'yes', bill }), flat, ['Groceries', 'Wi-Fi']);
+    expect(answer('wi-fi')).toEqual({ type: 'yes', person: null, bill: 'Wi-Fi', problems: [] });
+    expect(answer('Rent')).toEqual({ type: 'yes', person: null, bill: null, problems: [] });
+  });
+  it('takes a name as the answer to who sent it, and flags a stranger', () => {
+    const answer = (person: string) => toAction(heard({ type: 'yes', person }), flat, []);
+    expect(answer('rahul')).toMatchObject({ person: 'Rahul', problems: [] });
+    expect(answer('Vikram')).toMatchObject({ person: null, problems: [{ field: 'payer', detail: 'Vikram' }] });
+  });
+  it('cannot turn an answer about a payment into a new entry', () => {
+    expect(heardSchema(true).properties.type.enum).toEqual(['yes', 'no', 'unclear']);
+    expect(heardSchema(false).properties.type.enum).toContain('add_bill');
+  });
+  it('settles a plain yes or no without the model, in either script', () => {
+    for (const said of ['हाँ।', 'हां हां', 'हाँ जी।', 'ठीक है।', 'Haan!', 'theek hai', 'Yes.', 'OK']) expect(plainAnswer(said)?.type, said).toBe('yes');
+    for (const said of ['नहीं।', 'नहीं नहीं।', 'ना', 'Nahi', 'No.']) expect(plainAnswer(said)?.type, said).toBe('no');
+    for (const said of ['नहीं, वाई-फ़ाई के लिए', 'haan wifi ke liye', 'yes but not all of it', 'Rahul ne', '', '...']) expect(plainAnswer(said), said).toBeNull();
+  });
+  it('mentions the payment only when the app is asking about one', () => {
+    expect(prompt(flat)).not.toContain('Open bills');
+    expect(prompt(flat, [])).toContain('Open bills: none');
+    expect(prompt(flat, ['Wi-Fi'])).toContain('Open bills: "Wi-Fi"');
   });
   it('sends the model a schema that covers every field', () => {
     expect(Object.keys(HEARD_SCHEMA.properties).sort()).toEqual(Object.keys(Heard.shape).sort());

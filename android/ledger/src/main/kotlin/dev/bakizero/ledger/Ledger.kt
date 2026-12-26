@@ -15,6 +15,11 @@ enum class Reason {
     UNKNOWN_BILL, MORE_THAN_OWED, MORE_THAN_PAID, NOTHING_TO_UNDO, PERSON_IN_USE,
 }
 
+/** [confirmed] is false when the match is only a shared first name, which is a suggestion and not proof. */
+data class Payer(val person: String, val confirmed: Boolean)
+
+internal fun nameKey(name: String): String = name.lowercase().replace(Regex("[^\\p{L}\\p{M}0-9@]+"), " ").trim()
+
 /** What to suggest when a repayment is reported. Nothing here changes the ledger. */
 sealed interface Match {
     /** Only one sensible reading. [extra] is money beyond what was owed. */
@@ -33,10 +38,25 @@ class Ledger private constructor(val entries: List<Entry>) {
     val bills: List<Bill> = live.filterIsInstance<Bill>()
     val repayments: List<Repayment> = live.filterIsInstance<Repayment>()
 
+    /** Names seen on payments, as confirmed by the user. The latest answer wins. */
+    private val payers: Map<String, String> = live.filterIsInstance<PayerKnown>().associate { nameKey(it.name) to it.person }
+
     private val people: Set<String> = members.mapTo(linkedSetOf(YOU)) { it.id }
     private val billsById: Map<String, Bill> = bills.associateBy { it.id }
 
     fun name(person: String): String? = members.firstOrNull { it.id == person }?.name
+
+    val knowsYourName: Boolean = YOU in payers.values
+
+    fun isLive(entryId: String): Boolean = live.any { it.id == entryId }
+
+    /** Who a name on a payment belongs to. A first name only counts when exactly one roommate has it. */
+    fun payer(name: String?): Payer? {
+        val key = nameKey(name ?: return null)
+        payers[key]?.let { return Payer(it, confirmed = true) }
+        val words = key.split(' ')
+        return members.filter { nameKey(it.name).split(' ').first() in words }.singleOrNull()?.let { Payer(it.id, confirmed = false) }
+    }
 
     fun add(entry: Entry): AddResult {
         entries.firstOrNull { it.id == entry.id }?.let {
@@ -47,6 +67,7 @@ class Ledger private constructor(val entries: List<Entry>) {
             is MemberAdded -> checkMember(entry)
             is Bill -> checkBill(entry)
             is Repayment -> checkRepayment(entry)
+            is PayerKnown -> if (entry.person !in people) Reason.UNKNOWN_PERSON else if (nameKey(entry.name).isEmpty()) Reason.NAME_MISSING else null
             is Undo -> checkUndo(entry)
         }
         return if (problem == null) AddResult.Added(Ledger(entries + entry)) else AddResult.Refused(problem)
