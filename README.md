@@ -10,6 +10,8 @@ BakiZero is an Android app for people who share a flat. It finds the payments yo
 
 Built for the Sarvam Year-End Hackathon, track: **Save More Money**.
 
+**[Watch the demo](demo/BakiZero-demo.mp4)** (84 seconds). It was recorded on an Android emulator with made-up payments, and the voice answering is a computer voice.
+
 ## How it works
 
 ```
