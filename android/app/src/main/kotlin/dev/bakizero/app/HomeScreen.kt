@@ -97,7 +97,7 @@ fun HomeScreen(records: Records, model: BakiViewModel) {
         if (payment != null) PaymentSheet(payment, it, records, model)
         else DraftSheet(it, ledger, onChange = { next -> model.draft = next }, onSave = model::confirm, onClose = model::cancel)
     }
-    if (model.shared != null) SendFile(model)
+    model.shared?.let { SendFile(it, model) }
 }
 
 @Composable

@@ -152,12 +152,10 @@ class BakiViewModel(app: Application) : AndroidViewModel(app) {
 
     fun forgetShared() { shared = null }
 
-    val agreedToSend: Boolean get() = settings.getBoolean("agreed_to_send_files", false)
-
-    fun readShared() {
-        val uri = shared ?: return
+    /** Every file needs its own yes. [uri] is the file named in the question, so a file shared since then is not sent by mistake. */
+    fun readShared(uri: Uri) {
+        if (uri != shared) return
         shared = null
-        settings.edit().putBoolean("agreed_to_send_files", true).apply()
         start("Reading a file needs the internet. You can still add this by hand.") {
             stage = Stage.ReadingFile
             val found = server.payments(SharedFile.load(getApplication(), uri))

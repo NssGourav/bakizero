@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.OpenableColumns
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
@@ -15,6 +16,19 @@ import kotlinx.coroutines.withContext
 object SharedFile {
     private const val MAX_BYTES = 10 * 1024 * 1024
     private const val MAX_SIDE = 4000
+
+    /** What to call the file when asking to send it. [name] is null if the other app does not say. */
+    class About(val name: String?, val pdf: Boolean)
+
+    suspend fun about(context: Context, uri: Uri): About = withContext(Dispatchers.IO) {
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return@withContext About(null, pdf = false)
+        val files = context.contentResolver
+        // The name comes from another app, which can fail in its own way. The question is still asked without it.
+        val name = runCatching {
+            files.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+        }.getOrNull()
+        About(name?.trim()?.ifEmpty { null }, pdf = runCatching { files.getType(uri) }.getOrNull() == "application/pdf")
+    }
 
     suspend fun load(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {
         // Another app must not be able to point BakiZero at its own private files.

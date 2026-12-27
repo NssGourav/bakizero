@@ -10,7 +10,7 @@ BakiZero is an Android app for people who share a flat. It finds the payments yo
 
 Built for the Sarvam Year-End Hackathon, track: **Save More Money**.
 
-**[Watch the demo](demo/BakiZero-demo.mp4)** (84 seconds). It was recorded on an Android emulator with made-up payments, and the voice answering is a computer voice.
+**[Watch the demo](https://cdn.jsdelivr.net/gh/NssGourav/bakizero@51002b0/demo/BakiZero-demo.mp4)** (84 seconds). It was recorded on an Android emulator with made-up payments, and the voice answering is a computer voice.
 
 ## How it works
 
@@ -91,7 +91,7 @@ cd android && ./gradlew :ledger:test
 
 - Bills, balances and history stay in the app's private storage on the phone. Backups are off.
 - **Alerts** are read on the phone and never sent. Android hands over every notification once access is on, so BakiZero checks which app sent it first and drops the rest unread. Only the amount, direction, name and reference are kept, never the alert's text.
-- **Screenshots and statements** go to the server and on to Sarvam, and only after you agree. Sarvam keeps files for up to 45 days by default. A statement shows all your payments, so the app says so first. Pictures are saved again before sending, which drops hidden details such as location.
+- **Screenshots and statements** go to the server and on to Sarvam, and only after you agree. The app names the file and asks again for every one, because a bank statement shows all your payments. Sarvam keeps files for up to 45 days by default. Pictures are saved again before sending, which drops hidden details such as location.
 - **Voice:** the recording or typed sentence, your roommates' first names and, while asking about a payment, the names of open bills go to the server and on to Sarvam. Text to be read aloud is sent too, and can include a name and an amount.
 - A payment you skip loses its name and note. Only enough is kept to recognise it if it turns up again.
 - The server saves nothing and does not log what was said or sent.

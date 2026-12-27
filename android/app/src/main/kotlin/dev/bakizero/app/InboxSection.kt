@@ -3,11 +3,13 @@ package dev.bakizero.app
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,9 +23,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -149,20 +151,23 @@ private fun TurnOnAlerts(onDone: () -> Unit) {
     )
 }
 
-/** Nothing leaves the phone until the user has agreed once. After that, choosing a file is the go-ahead. */
+/** Asked for every file, because one yes to a receipt is not a yes to a bank statement. */
 @Composable
-fun SendFile(model: BakiViewModel) {
-    if (model.agreedToSend) { LaunchedEffect(model.shared) { model.readShared() }; return }
+fun SendFile(uri: Uri, model: BakiViewModel) {
+    val context = LocalContext.current
+    val file by produceState<SharedFile.About?>(null, uri) { value = null; value = SharedFile.about(context, uri) }
+    val about = file ?: return
     AlertDialog(
         onDismissRequest = model::forgetShared,
-        title = { Text("Send this file to Sarvam AI?") },
+        title = { Text(if (about.pdf) "Send this PDF to Sarvam AI?" else "Send this picture to Sarvam AI?") },
         text = {
-            Text(
-                "BakiZero uses Sarvam AI to read payments from screenshots and statements. Sarvam keeps each file for up to 45 days.\n\n" +
-                    "A statement shows all your payments, not only the ones from your flat. You check everything before it goes in your book.",
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                about.name?.let { Text(it, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                Text("Sarvam AI reads the payments in it and keeps the file for up to 45 days. A bank statement shows all your payments, not only the ones from your flat.")
+                Text("BakiZero asks this for every file. You check each payment before it goes in your book.")
+            }
         },
-        confirmButton = { TextButton(onClick = model::readShared) { Text("Send and read") } },
+        confirmButton = { TextButton(onClick = { model.readShared(uri) }) { Text("Send this file") } },
         dismissButton = { TextButton(onClick = model::forgetShared) { Text("Don't send") } },
     )
 }
