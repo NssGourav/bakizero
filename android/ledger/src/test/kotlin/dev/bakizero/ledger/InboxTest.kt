@@ -173,6 +173,19 @@ class InboxTest {
             assertNull(app(no), no)
     }
 
+    @Test fun `SBI alerts are read in several wordings`() {
+        fun sbi(text: String, title: String = "YONO SBI") = AlertReader.fromPaymentApp(title, text)
+        val fromRahul = Alert(Direction.IN, 10_00, "RAHUL SHARMA", "123456789012")
+        assertEquals(fromRahul, sbi("Dear SBI User, your A/c X1234-credited by Rs.10 on 26Dec26 transfer from RAHUL SHARMA Ref No 123456789012 -SBI"))
+        assertEquals(fromRahul, sbi("Dear UPI user A/C X1234 credited by 10.0 on date 26Dec26 trf from RAHUL SHARMA Refno 123456789012. If not u? call 1800000000. -SBI"))
+        assertEquals(Alert(Direction.OUT, 20_00, "BIG STORE", "123456789012"), sbi("Dear UPI user A/C X1234 debited by 20.0 on date 26Dec26 trf to BIG STORE Refno 123456789012. -SBI"))
+        assertEquals(Alert(Direction.IN, 10_00, null, null), sbi("Your account XX1234 is credited with INR 10.00. Avl Bal INR 5,000.00"))
+        assertEquals(Alert(Direction.IN, 10_00, null, null), sbi("Avl Bal: Rs 5,000.00. Rs 10.00 credited to your account"))
+        assertEquals(Alert(Direction.IN, 10_00, null, null), sbi("₹10 has been credited to your A/c. Never share your OTP or PIN with anyone."))
+        for (no in listOf("Personal loan of Rs 5,00,000 credited in minutes", "You are eligible for Rs 50,000", "654321 is your OTP for Rs 10", "Your balance is Rs 5,000"))
+            assertNull(sbi(no), no)
+    }
+
     @Test fun `only bank payment messages are read`() {
         assertEquals(Alert(Direction.IN, 300_00, "rahul.k@ybl", "123456789012"),
             AlertReader.fromMessage("VM-HDFCBK-S", "Rs.300.00 credited to a/c XX1234 on 26-12-26 by VPA rahul.k@ybl (UPI Ref No 123456789012)"))

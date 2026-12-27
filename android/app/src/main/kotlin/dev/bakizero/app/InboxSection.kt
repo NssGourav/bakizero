@@ -139,7 +139,7 @@ private fun TurnOnAlerts(onDone: () -> Unit) {
         title = { Text("Watch for payment alerts?") },
         text = {
             Text(
-                "Android will ask you to give BakiZero notification access. That covers every notification, but BakiZero only looks at PhonePe, Google Pay, Paytm, BHIM and bank messages, and reads them on this phone.\n\n" +
+                "Android will ask you to give BakiZero notification access. That covers every notification, but BakiZero only looks at PhonePe, Google Pay, Paytm, BHIM, SBI's apps and bank messages, and reads them on this phone.\n\n" +
                     "Some payments never send an alert, so keep adding screenshots or a statement too.\n\n" +
                     "If the switch is greyed out, open App info for BakiZero, tap the three dots, and choose Allow restricted settings.",
             )

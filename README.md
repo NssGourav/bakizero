@@ -29,7 +29,7 @@ There are three ways to find a payment, because no single one is enough:
 
 | Way in | What you do | Good for |
 |---|---|---|
-| **Alerts** | Turn on once | PhonePe, Google Pay, Paytm, BHIM and bank messages, when they send an alert |
+| **Alerts** | Turn on once | PhonePe, Google Pay, Paytm, BHIM, SBI's apps and bank messages, when they send an alert |
 | **Screenshot** | Share it to BakiZero | The “payment done” picture a roommate sends, from any UPI app |
 | **Statement** | Add a PDF or screenshot | Everything the first two missed |
 

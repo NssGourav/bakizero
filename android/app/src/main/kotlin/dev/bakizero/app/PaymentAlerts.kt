@@ -99,6 +99,8 @@ class PaymentAlerts : NotificationListenerService() {
         private const val PRETEND = "com.android.shell"
         private val PAYMENT_APPS = setOf(
             "com.phonepe.app", "com.google.android.apps.nbu.paisa.user", "net.one97.paytm", "in.org.npci.upiapp",
+            // YONO SBI and BHIM SBI Pay.
+            "com.sbi.lotusintouch", "com.sbi.upi",
         )
 
         fun isOn(context: Context): Boolean = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners")
